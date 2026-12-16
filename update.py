@@ -8,7 +8,6 @@ The formula installs pdfview's own wheel and, for each dependency, the wheel tha
 the release's uv.lock names: the versions its tests ran with. Needs Python 3.11.
 """
 import hashlib
-import json
 import pathlib
 import sys
 import tomllib
@@ -90,9 +89,16 @@ end
 '''
 
 
+def latest():
+    """The newest release, from where its web page redirects. The API limits anonymous requests per address,
+    and CI machines share theirs."""
+    with urllib.request.urlopen(f"https://github.com/{REPO}/releases/latest", timeout=60) as reply:
+        _, found, version = reply.url.partition("/releases/tag/v")
+    return version if found else sys.exit(f"no release found at {reply.url}")
+
+
 def main():
-    version = sys.argv[1] if len(sys.argv) > 1 else json.loads(
-        get(f"https://api.github.com/repos/{REPO}/releases/latest"))["tag_name"].removeprefix("v")
+    version = sys.argv[1] if len(sys.argv) > 1 else latest()
     FORMULA.write_text(formula(version))
     print(version)
 
