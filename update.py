@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Write Formula/pdfview.rb for a pdfview release.
+
+    ./update.py            the latest release
+    ./update.py 0.2.0      that one
+
+The formula installs pdfview's own wheel and, for each dependency, the wheel that
+the release's uv.lock names: the versions its tests ran with. Needs Python 3.11.
+"""
+import hashlib
+import json
+import pathlib
+import sys
+import tomllib
+import urllib.request
+
+PYTHON = "3.15"              # a Homebrew python@ that uv.lock has wheels for
+REPO = "bstellato/pdfview"
+FORMULA = pathlib.Path(__file__).parent / "Formula" / "pdfview.rb"
+
+
+def get(url):
+    with urllib.request.urlopen(url, timeout=60) as reply:
+        return reply.read()
+
+
+def wheel(package, arch):
+    """URL and checksum of the macOS wheel for this Python and architecture."""
+    tag = "cp" + PYTHON.replace(".", "")
+    found = [w for w in package["wheels"]
+             if "-macosx_" in w["url"] and w["url"].endswith(f"_{arch}.whl")
+             and (f"-{tag}-{tag}-" in w["url"] or "-py3-none-" in w["url"])]
+    if len(found) != 1:
+        sys.exit(f"{package['name']}: {len(found)} wheels for Python {PYTHON} on {arch}, expected one")
+    return found[0]["url"], found[0]["hash"].removeprefix("sha256:")
+
+
+def resource(package):
+    lines = [f'  resource "{package["name"]}" do']
+    for system, arch in (("arm", "arm64"), ("intel", "x86_64")):
+        url, sha256 = wheel(package, arch)
+        lines += [f"    on_{system} do", f'      url "{url}", using: :nounzip', f'      sha256 "{sha256}"', "    end"]
+    return "\n".join([*lines, "  end\n"])
+
+
+def formula(version):
+    url = f"https://github.com/{REPO}/releases/download/v{version}/pdfview-{version}-py3-none-any.whl"
+    lock = tomllib.loads(get(f"https://raw.githubusercontent.com/{REPO}/v{version}/uv.lock").decode())
+    packages = {p["name"]: p for p in lock["package"]}
+    needs = sorted(d["name"] for d in packages["pdfview"]["dependencies"])
+    for name in needs:
+        if packages[name].get("dependencies"):
+            sys.exit(f"{name} has dependencies of its own now: teach update.py about them")
+    resources = "\n".join(resource(packages[name]) for name in needs)
+    return f'''# Written by update.py: change it there.
+class Pdfview < Formula
+  include Language::Python::Virtualenv
+
+  desc "PDF viewer for terminals that show kitty-graphics images"
+  homepage "https://github.com/{REPO}"
+  url "{url}", using: :nounzip
+  sha256 "{hashlib.sha256(get(url)).hexdigest()}"
+  license "AGPL-3.0-or-later"
+
+  depends_on :macos
+  depends_on "python@{PYTHON}"
+
+{resources}
+  def install
+    venv = virtualenv_create(libexec, "python{PYTHON}", system_site_packages: false)
+    resources.each {{ |r| r.stage {{ venv.pip_install Pathname.pwd.glob("*.whl") }} }}
+    venv.pip_install_and_link Pathname.pwd.glob("*.whl")
+  end
+
+  test do
+    require "pty"
+    assert_match version.to_s, shell_output("#{{bin}}/pdfview --version")
+    # Open a PDF in a terminal and wait for the first page.
+    PTY.spawn({{ "TERM" => "xterm-256color" }}, bin/"pdfview", test_fixtures("test.pdf")) do |screen, _keys, pid|
+      frame = +""
+      frame << screen.readpartial(4096) until frame.include?("\\e_Ga=T,f=100")
+      Process.kill("TERM", pid)
+    end
+  end
+end
+'''
+
+
+def main():
+    version = sys.argv[1] if len(sys.argv) > 1 else json.loads(
+        get(f"https://api.github.com/repos/{REPO}/releases/latest"))["tag_name"].removeprefix("v")
+    FORMULA.write_text(formula(version))
+    print(version)
+
+
+if __name__ == "__main__":
+    main()

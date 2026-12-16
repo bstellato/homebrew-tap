@@ -1,0 +1,32 @@
+name: Update
+
+# Moves the formula to the latest pdfview release, once it installs and passes its test.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 7 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - id: formula
+        run: |
+          echo "version=$(uv run --no-project --python 3.13 update.py)" >> "$GITHUB_OUTPUT"
+          git diff --quiet || echo "changed=yes" >> "$GITHUB_OUTPUT"
+      - if: steps.formula.outputs.changed
+        run: ./check.sh
+      - if: steps.formula.outputs.changed
+        env:
+          VERSION: ${{ steps.formula.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "pdfview $VERSION" Formula/pdfview.rb
+          git push
