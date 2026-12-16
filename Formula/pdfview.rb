@@ -4,8 +4,8 @@ class Pdfview < Formula
 
   desc "PDF viewer for terminals that show kitty-graphics images"
   homepage "https://github.com/bstellato/pdfview"
-  url "https://github.com/bstellato/pdfview/releases/download/v0.3.0/pdfview-0.3.0-py3-none-any.whl", using: :nounzip
-  sha256 "108dad121115bce93e357172226aa3237b4c13423a0b715e668e2e06a11d1965"
+  url "https://github.com/bstellato/pdfview/releases/download/v0.3.1/pdfview-0.3.1-py3-none-any.whl", using: :nounzip
+  sha256 "711a9a4cc91a9b9d7eacc0df862dd444da32bc52d4ce031353d33dec0d24427b"
   license "MIT"
 
   depends_on arch: :arm64
