@@ -47,7 +47,8 @@ def resource(package):
 
 def formula(version):
     url = f"https://github.com/{REPO}/releases/download/v{version}/pdfview-{version}-py3-none-any.whl"
-    lock = tomllib.loads(get(f"https://raw.githubusercontent.com/{REPO}/v{version}/uv.lock").decode())
+    lock, project = (tomllib.loads(get(f"https://raw.githubusercontent.com/{REPO}/v{version}/{name}").decode())
+                     for name in ("uv.lock", "pyproject.toml"))
     packages = {p["name"]: p for p in lock["package"]}
     needs = sorted(d["name"] for d in packages["pdfview"]["dependencies"])
     for name in needs:
@@ -62,7 +63,7 @@ class Pdfview < Formula
   homepage "https://github.com/{REPO}"
   url "{url}", using: :nounzip
   sha256 "{hashlib.sha256(get(url)).hexdigest()}"
-  license "AGPL-3.0-or-later"
+  license "{project["project"]["license"]}"
 
   depends_on arch: :{ARCH}
   depends_on :macos
