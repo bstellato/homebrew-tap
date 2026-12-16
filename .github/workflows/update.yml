@@ -18,7 +18,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - id: formula
         run: |
-          echo "version=$(uv run --no-project --python 3.13 update.py)" >> "$GITHUB_OUTPUT"
+          version=$(uv run --no-project --python 3.13 update.py)    # on its own line, so that a failure stops the job
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           git diff --quiet || echo "changed=yes" >> "$GITHUB_OUTPUT"
       - if: steps.formula.outputs.changed
         run: ./check.sh
