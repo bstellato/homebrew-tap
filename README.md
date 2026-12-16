@@ -10,6 +10,9 @@ Homebrew formulas for my tools.
 brew install bstellato/tap/pdfview
 ```
 
+For Apple silicon only: Homebrew has no prebuilt Python for Intel Macs anymore. There,
+install pdfview [with uv](https://github.com/bstellato/pdfview#install).
+
 In a Brewfile:
 
 ```ruby
