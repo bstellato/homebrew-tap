@@ -15,6 +15,7 @@ import tomllib
 import urllib.request
 
 PYTHON = "3.15"              # a Homebrew python@ that uv.lock has wheels for
+ARCH = "arm64"               # Homebrew has no prebuilt Python for Intel Macs: it would compile one first
 REPO = "bstellato/pdfview"
 FORMULA = pathlib.Path(__file__).parent / "Formula" / "pdfview.rb"
 
@@ -24,23 +25,24 @@ def get(url):
         return reply.read()
 
 
-def wheel(package, arch):
-    """URL and checksum of the macOS wheel for this Python and architecture."""
+def wheel(package):
+    """URL and checksum of the macOS wheel for this Python."""
     tag = "cp" + PYTHON.replace(".", "")
     found = [w for w in package["wheels"]
-             if "-macosx_" in w["url"] and w["url"].endswith(f"_{arch}.whl")
+             if "-macosx_" in w["url"] and w["url"].endswith(f"_{ARCH}.whl")
              and (f"-{tag}-{tag}-" in w["url"] or "-py3-none-" in w["url"])]
     if len(found) != 1:
-        sys.exit(f"{package['name']}: {len(found)} wheels for Python {PYTHON} on {arch}, expected one")
+        sys.exit(f"{package['name']}: {len(found)} wheels for Python {PYTHON} on {ARCH}, expected one")
     return found[0]["url"], found[0]["hash"].removeprefix("sha256:")
 
 
 def resource(package):
-    lines = [f'  resource "{package["name"]}" do']
-    for system, arch in (("arm", "arm64"), ("intel", "x86_64")):
-        url, sha256 = wheel(package, arch)
-        lines += [f"    on_{system} do", f'      url "{url}", using: :nounzip', f'      sha256 "{sha256}"', "    end"]
-    return "\n".join([*lines, "  end\n"])
+    url, sha256 = wheel(package)
+    return f'''  resource "{package["name"]}" do
+    url "{url}", using: :nounzip
+    sha256 "{sha256}"
+  end
+'''
 
 
 def formula(version):
@@ -62,6 +64,7 @@ class Pdfview < Formula
   sha256 "{hashlib.sha256(get(url)).hexdigest()}"
   license "AGPL-3.0-or-later"
 
+  depends_on arch: :{ARCH}
   depends_on :macos
   depends_on "python@{PYTHON}"
 
