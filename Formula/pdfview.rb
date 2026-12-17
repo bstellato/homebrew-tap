@@ -4,8 +4,8 @@ class Pdfview < Formula
 
   desc "PDF viewer for terminals that show kitty-graphics images"
   homepage "https://github.com/bstellato/pdfview"
-  url "https://github.com/bstellato/pdfview/releases/download/v0.3.1/pdfview-0.3.1-py3-none-any.whl", using: :nounzip
-  sha256 "711a9a4cc91a9b9d7eacc0df862dd444da32bc52d4ce031353d33dec0d24427b"
+  url "https://github.com/bstellato/pdfview/releases/download/v0.4.0/pdfview-0.4.0-py3-none-any.whl", using: :nounzip
+  sha256 "8ac0610a4863038a0db1398dcbbc3a8b3698d9beac4294cfc32a2f3869373702"
   license "MIT"
 
   depends_on arch: :arm64
@@ -34,7 +34,7 @@ class Pdfview < Formula
     # Open a PDF in a terminal and wait for the first page.
     PTY.spawn({ "TERM" => "xterm-256color" }, bin/"pdfview", test_fixtures("test.pdf")) do |screen, _keys, pid|
       frame = +""
-      frame << screen.readpartial(4096) until frame.include?("\e_Ga=T,f=100")
+      frame << screen.readpartial(4096) until frame.include?("\e_Ga=p,")
       Process.kill("TERM", pid)
     end
   end
