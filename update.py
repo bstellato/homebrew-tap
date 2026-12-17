@@ -81,7 +81,7 @@ class Pdfview < Formula
     # Open a PDF in a terminal and wait for the first page.
     PTY.spawn({{ "TERM" => "xterm-256color" }}, bin/"pdfview", test_fixtures("test.pdf")) do |screen, _keys, pid|
       frame = +""
-      frame << screen.readpartial(4096) until frame.include?("\\e_Ga=T,f=100")
+      frame << screen.readpartial(4096) until frame.include?("\\e_Ga=p,")
       Process.kill("TERM", pid)
     end
   end
